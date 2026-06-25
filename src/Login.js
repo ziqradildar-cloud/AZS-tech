@@ -30,7 +30,12 @@ function Login({ setRole }) {
 
       <div className="card p-4 shadow">
 
-        <h2>DESC Login</h2>
+        <div className="text-center mb-4">
+  <h2>Digital Citizen Service Center</h2>
+  <p className="text-muted">
+    Smart Complaint Management Portal
+  </p>
+</div>
 
         <input
           className="form-control mb-3"
