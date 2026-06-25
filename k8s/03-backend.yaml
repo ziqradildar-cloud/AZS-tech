@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: desc-backend
+  namespace: desc
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: desc-backend
+
+  template:
+    metadata:
+      labels:
+        app: desc-backend
+
+    spec:
+      containers:
+      - name: desc-backend
+        image: desc-project-backend:latest
+
+        imagePullPolicy: Never
+
+        ports:
+        - containerPort: 5000
+
+---
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: desc-backend
+  namespace: desc
+
+spec:
+  selector:
+    app: desc-backend
+
+  ports:
+  - port: 5000
+    targetPort: 5000

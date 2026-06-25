@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: desc-frontend
+  namespace: desc
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: desc-frontend
+
+  template:
+    metadata:
+      labels:
+        app: desc-frontend
+
+    spec:
+      containers:
+      - name: desc-frontend
+        image: desc-project-frontend:latest
+
+        imagePullPolicy: Never
+
+        ports:
+        - containerPort: 3000
+
+---
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: desc-frontend
+  namespace: desc
+
+spec:
+  type: NodePort
+
+  selector:
+    app: desc-frontend
+
+  ports:
+  - port: 3000
+    targetPort: 3000
+    nodePort: 30080
+
