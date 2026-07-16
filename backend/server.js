@@ -1,67 +1,49 @@
+require("dotenv").config();
+
 const express = require("express");
-const mongoose = require("mongoose");
 const cors = require("cors");
+const helmet = require("helmet");
+
+const { initDb } = require("./db");
+const { apiLimiter } = require("./middleware/rateLimiter");
+const authRoutes = require("./routes/auth");
+const complaintsRoutes = require("./routes/complaints");
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+// Security headers
+app.use(helmet());
 
-// MongoDB connection (FOR DOCKER COMPOSE)
-mongoose.connect("mongodb://mongodb:27017/descdb")
-.then(() => console.log("MongoDB Connected"))
-.catch(err => console.log(err));
+// Restrict CORS to configured origins only (set FRONTEND_ORIGIN in production)
+const allowedOrigins = (process.env.FRONTEND_ORIGIN || "http://localhost:3000").split(",");
+app.use(
+  cors({
+    origin: allowedOrigins,
+    credentials: true,
+  })
+);
 
-// Schema
-const citizenSchema = new mongoose.Schema({
-  name: String,
-  email: String,
-  city: String
+app.use(express.json({ limit: "100kb" }));
+app.use(apiLimiter);
+
+initDb().catch((err) => {
+  console.error("Failed to initialize database:", err);
+  process.exit(1);
 });
 
-const Citizen = mongoose.model("Citizen", citizenSchema);
-
-// Home route
 app.get("/", (req, res) => {
-  res.send("DESC API is running successfully");
+  res.send("Citizen Portal API is running securely");
 });
 
-// GET all citizens
-app.get("/api/citizens", async (req,res)=>{
-  const citizens = await Citizen.find();
-  res.json(citizens);
+app.use("/api/auth", authRoutes);
+app.use("/api/complaints", complaintsRoutes);
+
+// Generic error handler (avoid leaking stack traces to clients)
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ error: "Internal server error" });
 });
 
-// POST add citizen
-app.post("/api/citizens", async (req, res) => {
-  try {
-    const citizen = new Citizen(req.body);
-    await citizen.save();
-    res.status(201).json(citizen);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// DELETE citizen
-app.delete("/api/citizens/:id", async (req,res)=>{
-  await Citizen.findByIdAndDelete(req.params.id);
-  res.json({message:"Deleted"});
-});
-app.put("/api/citizens/:id", async (req, res) => {
-  try {
-    const updated = await Citizen.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true }
-    );
-
-    res.json(updated);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-// Start server
 app.listen(5000, () => {
   console.log("Server running on port 5000");
 });

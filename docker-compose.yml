@@ -1,23 +1,54 @@
 services:
 
-  mongodb:
-    image: mongo
-    container_name: mongodb
+  postgres:
+    image: postgres:16
+    container_name: postgres
+    environment:
+      POSTGRES_USER: descuser
+      POSTGRES_PASSWORD: descpassword
+      POSTGRES_DB: descdb
     ports:
-      - "27017:27017"
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U descuser -d descdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   backend:
     build: ./backend
     container_name: desc-backend
     ports:
       - "5000:5000"
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGUSER: descuser
+      PGPASSWORD: descpassword
+      PGDATABASE: descdb
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-this-secret}
+      FRONTEND_ORIGIN: http://localhost:3000
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
     depends_on:
-      - mongodb
+      postgres:
+        condition: service_healthy
 
   frontend:
-    build: ./frontend
+    build: .
     container_name: desc-frontend
     ports:
       - "3000:3000"
+    environment:
+      REACT_APP_API_URL: http://localhost:5000
     depends_on:
       - backend
+
+volumes:
+  pgdata:
